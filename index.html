@@ -138,6 +138,7 @@ const CONFIG = {
   guestsPerPage: 8,      // 1ページに出すお客様の数
   hidePastMinutes: 60,   // 予約時刻からこの分数を過ぎたお名前は消す
   showTime: false,       // お名前の横に予約時刻を出すか（他のお客様にも見えるので通常はfalse）
+  surnameOnly: true,     // お名前を苗字だけにする（「イマムラ タロウ」→「イマムラ」）
   reloadHours: 6         // 長時間つけっぱなし対策で定期的にページを読み直す
 };
 
@@ -162,6 +163,16 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WD = '日月火水木金土';
+
+/* ---- お名前を苗字だけにする ----
+   半角・全角スペース、「・」「=」「,」などの区切りがあれば、最初の部分（苗字）だけを使う。
+   末尾の「様」「さま」が付いていれば外す（画面側で「様」を付けるため）。 */
+function displayName(name) {
+  let s = String(name ?? '').trim().replace(/\s*(様|さま|サマ)$/, '');
+  if (!CONFIG.surnameOnly) return s;
+  const parts = s.split(/[\s\u3000\u00a0・･·=＝,，、\/／]+/).filter(Boolean);
+  return parts[0] || s;
+}
 
 let data = null, lastJson = '', slideIdx = -1, guestPage = 0, slideTimer = null, shownKey = '';
 
@@ -247,7 +258,7 @@ function renderGuests() {
     .slice(guestPage * CONFIG.guestsPerPage, (guestPage + 1) * CONFIG.guestsPerPage)
     .map(g => `<div class="guest${g.time && g.time === nextTime ? ' next' : ''}">` +
       (CONFIG.showTime && g.time ? `<span class="time">${esc(g.time)}</span>` : '') +
-      `${esc(g.name)}<span class="sama">様</span></div>`).join('');
+      `${esc(displayName(g.name))}<span class="sama">様</span></div>`).join('');
 }
 
 function nextGuestPage() {
